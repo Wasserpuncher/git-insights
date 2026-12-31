@@ -102,18 +102,14 @@ class GitRepository:
     
     def get_commit_stats(self, commit_hash: str) -> Dict[str, int]:
         """Get additions/deletions for a commit"""
-        output = self._run_git_command(["show", "--shortstat", "--format=", commit_hash])
-        
+        output = self._run_git_command(["show", "--numstat", "--format=", commit_hash])
         additions = 0
         deletions = 0
-        
-        match = re.search(r'(\d+) insertion', output)
-        if match:
-            additions = int(match.group(1))
-        
-        match = re.search(r'(\d+) deletion', output)
-        if match:
-            deletions = int(match.group(1))
+        for line in output.splitlines():
+            fields = line.split("\t", 2)
+            if len(fields) == 3 and fields[0].isdigit() and fields[1].isdigit():
+                additions += int(fields[0])
+                deletions += int(fields[1])
         
         return {'additions': additions, 'deletions': deletions}
     
